@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+typedef RowMap = Map<String, dynamic>;
+
 const List<String> kPrefilledRented = [
   'प्लेट',
   'शिखंजे',
@@ -49,16 +51,17 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   Database? _db;
   late final TabController _tabController;
 
-  List<String> _sites = [...kDefaultSites];
+  List<String> _sites = List<String>.from(kDefaultSites);
   String _selectedFilter = 'सर्व साईट्स';
 
-  List> _rented = [];
-  List> _purchased = [];
-  List> _workers = [];
+  List<RowMap> _rented = <RowMap>[];
+  List<RowMap> _purchased = <RowMap>[];
+  List<RowMap> _workers = <RowMap>[];
 
   String _rMat = kPrefilledRented.first;
   String _rSite = kDefaultSites.first;
@@ -136,7 +139,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           )
         ''');
         for (final s in kDefaultSites) {
-          await db.insert('sites', {'name': s}, conflictAlgorithm: ConflictAlgorithm.ignore);
+          await db.insert('sites', {'name': s},
+              conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       },
     );
@@ -164,16 +168,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     if (sites.isEmpty) sites.addAll(kDefaultSites);
 
     final whereClause = _selectedFilter == 'सर्व साईट्स' ? null : 'site = ?';
-    final whereArgs = _selectedFilter == 'सर्व साईट्स' ? null : [_selectedFilter];
+    final whereArgs =
+        _selectedFilter == 'सर्व साईट्स' ? null : [_selectedFilter];
 
-    final rented = await db.query('rented', where: whereClause, whereArgs: whereArgs, orderBy: 'id DESC');
-    final purchased = await db.query('purchased', where: whereClause, whereArgs: whereArgs, orderBy: 'id DESC');
-    final workers = await db.query('workers', where: whereClause, whereArgs: whereArgs, orderBy: 'id DESC');
+    final rented = await db.query('rented',
+        where: whereClause, whereArgs: whereArgs, orderBy: 'id DESC');
+    final purchased = await db.query('purchased',
+        where: whereClause, whereArgs: whereArgs, orderBy: 'id DESC');
+    final workers = await db.query('workers',
+        where: whereClause, whereArgs: whereArgs, orderBy: 'id DESC');
 
     if (!mounted) return;
     setState(() {
       _sites = sites;
-      if (_selectedFilter != 'सर्व साईट्स' && !_sites.contains(_selectedFilter)) {
+      if (_selectedFilter != 'सर्व साईट्स' &&
+          !_sites.contains(_selectedFilter)) {
         _selectedFilter = 'सर्व साईट्स';
       }
       if (!_sites.contains(_rSite)) _rSite = _sites.first;
@@ -196,12 +205,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           decoration: const InputDecoration(hintText: 'साईटचे नाव'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('रद्द करा')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('रद्द करा')),
           FilledButton(
             onPressed: () async {
               final name = ctrl.text.trim();
               if (name.isNotEmpty && _db != null) {
-                await _db!.insert('sites', {'name': name}, conflictAlgorithm: ConflictAlgorithm.ignore);
+                await _db!.insert('sites', {'name': name},
+                    conflictAlgorithm: ConflictAlgorithm.ignore);
                 await _refreshAll();
               }
               if (ctx.mounted) Navigator.pop(ctx);
@@ -215,12 +226,15 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _deleteSelectedSite() async {
-    if (_selectedFilter == 'सर्व साईट्स' || _selectedFilter == 'स्टोअर रूम') return;
+    if (_selectedFilter == 'सर्व साईट्स' || _selectedFilter == 'स्टोअर रूम') {
+      return;
+    }
     final db = _db;
     if (db == null) return;
     await db.delete('sites', where: 'name = ?', whereArgs: [_selectedFilter]);
     await db.delete('rented', where: 'site = ?', whereArgs: [_selectedFilter]);
-    await db.delete('purchased', where: 'site = ?', whereArgs: [_selectedFilter]);
+    await db
+        .delete('purchased', where: 'site = ?', whereArgs: [_selectedFilter]);
     await db.delete('workers', where: 'site = ?', whereArgs: [_selectedFilter]);
     _selectedFilter = 'सर्व साईट्स';
     await _refreshAll();
@@ -228,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final filterOptions = ['सर्व साईट्स', ..._sites];
+    final filterOptions = <String>['सर्व साईट्स', ..._sites];
     return Scaffold(
       appBar: AppBar(
         title: const Text('बांधकाम साईट व्यवस्थापन'),
@@ -249,13 +263,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: filterOptions.contains(_selectedFilter) ? _selectedFilter : 'सर्व साईट्स',
+                    value: filterOptions.contains(_selectedFilter)
+                        ? _selectedFilter
+                        : 'सर्व साईट्स',
                     decoration: const InputDecoration(
                       labelText: 'साईट फिल्टर',
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
-                    items: filterOptions.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                    items: filterOptions
+                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                        .toList(),
                     onChanged: (val) async {
                       if (val == null) return;
                       setState(() => _selectedFilter = val);
@@ -270,7 +288,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
                 const SizedBox(width: 6),
                 IconButton.filledTonal(
-                  onPressed: (_selectedFilter == 'सर्व साईट्स' || _selectedFilter == 'स्टोअर रूम')
+                  onPressed: (_selectedFilter == 'सर्व साईट्स' ||
+                          _selectedFilter == 'स्टोअर रूम')
                       ? null
                       : _deleteSelectedSite,
                   icon: const Icon(Icons.delete_outline),
@@ -308,8 +327,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: _rMat,
-                        decoration: const InputDecoration(labelText: 'सामान', isDense: true),
-                        items: kPrefilledRented.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+                        decoration: const InputDecoration(
+                            labelText: 'सामान', isDense: true),
+                        items: kPrefilledRented
+                            .map((m) =>
+                                DropdownMenuItem(value: m, child: Text(m)))
+                            .toList(),
                         onChanged: (v) => setState(() => _rMat = v ?? _rMat),
                       ),
                     ),
@@ -317,8 +340,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: _sites.contains(_rSite) ? _rSite : _sites.first,
-                        decoration: const InputDecoration(labelText: 'साईट', isDense: true),
-                        items: _sites.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                        decoration:
+                            const InputDecoration(labelText: 'साईट', isDense: true),
+                        items: _sites
+                            .map((s) =>
+                                DropdownMenuItem(value: s, child: Text(s)))
+                            .toList(),
                         onChanged: (v) => setState(() => _rSite = v ?? _rSite),
                       ),
                     ),
@@ -330,16 +357,20 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: TextField(
                         controller: _rQtyCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'नग / प्रमाण', isDense: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: const InputDecoration(
+                            labelText: 'नग / प्रमाण', isDense: true),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _rRateCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'दर (₹)', isDense: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: const InputDecoration(
+                            labelText: 'दर (₹)', isDense: true),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -371,7 +402,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             child: TextButton.icon(
               onPressed: () async {
                 if (_db == null) return;
-                await _db!.delete('rented', where: 'status = ?', whereArgs: ['परत केले']);
+                await _db!
+                    .delete('rented', where: 'status = ?', whereArgs: ['परत केले']);
                 await _refreshAll();
               },
               icon: const Icon(Icons.cleaning_services_outlined, size: 18),
@@ -389,14 +421,16 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               final status = item['status'] as String? ?? 'चालू';
               return ListTile(
                 title: Text('${item['material']} • ${item['site']}'),
-                subtitle: Text('नग: $qty | ₹${(qty * rate).toStringAsFixed(0)} | $status'),
+                subtitle: Text(
+                    'नग: $qty | ₹${(qty * rate).toStringAsFixed(0)} | $status'),
                 trailing: Wrap(
                   spacing: 4,
                   children: [
                     TextButton(
                       onPressed: () async {
                         final next = status == 'चालू' ? 'परत केले' : 'चालू';
-                        await _db?.update('rented', {'status': next}, where: 'id = ?', whereArgs: [item['id']]);
+                        await _db?.update('rented', {'status': next},
+                            where: 'id = ?', whereArgs: [item['id']]);
                         await _refreshAll();
                       },
                       child: Text(status == 'चालू' ? 'परत' : 'चालू'),
@@ -404,7 +438,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     IconButton(
                       icon: const Icon(Icons.delete, color: Colors.redAccent),
                       onPressed: () async {
-                        await _db?.delete('rented', where: 'id = ?', whereArgs: [item['id']]);
+                        await _db?.delete('rented',
+                            where: 'id = ?', whereArgs: [item['id']]);
                         await _refreshAll();
                       },
                     ),
@@ -421,7 +456,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Widget _buildPurchasedTab() {
     final total = _purchased.fold<double>(
       0,
-      (sum, row) => sum + (((row['qty'] as num?)?.toDouble() ?? 1) * ((row['unit_price'] as num?)?.toDouble() ?? 0)),
+      (sum, row) =>
+          sum +
+          (((row['qty'] as num?)?.toDouble() ?? 1) *
+              ((row['unit_price'] as num?)?.toDouble() ?? 0)),
     );
     return Column(
       children: [
@@ -436,8 +474,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: _pMat,
-                        decoration: const InputDecoration(labelText: 'सामान', isDense: true),
-                        items: kPrefilledPurchased.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+                        decoration: const InputDecoration(
+                            labelText: 'सामान', isDense: true),
+                        items: kPrefilledPurchased
+                            .map((m) =>
+                                DropdownMenuItem(value: m, child: Text(m)))
+                            .toList(),
                         onChanged: (v) => setState(() => _pMat = v ?? _pMat),
                       ),
                     ),
@@ -445,8 +487,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: _sites.contains(_pSite) ? _pSite : _sites.first,
-                        decoration: const InputDecoration(labelText: 'साईट', isDense: true),
-                        items: _sites.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                        decoration:
+                            const InputDecoration(labelText: 'साईट', isDense: true),
+                        items: _sites
+                            .map((s) =>
+                                DropdownMenuItem(value: s, child: Text(s)))
+                            .toList(),
                         onChanged: (v) => setState(() => _pSite = v ?? _pSite),
                       ),
                     ),
@@ -458,16 +504,20 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: TextField(
                         controller: _pQtyCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'नग / प्रमाण', isDense: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: const InputDecoration(
+                            labelText: 'नग / प्रमाण', isDense: true),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _pPriceCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'किंमत (₹)', isDense: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: const InputDecoration(
+                            labelText: 'किंमत (₹)', isDense: true),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -478,7 +528,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                           'material': _pMat,
                           'site': _pSite,
                           'qty': _safeDouble(_pQtyCtrl.text, fallback: 1),
-                          'unit_price': _safeDouble(_pPriceCtrl.text, fallback: 0),
+                          'unit_price':
+                              _safeDouble(_pPriceCtrl.text, fallback: 0),
                           'date_bought': _today(),
                         });
                         await _refreshAll();
@@ -510,11 +561,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               final price = (item['unit_price'] as num?)?.toDouble() ?? 0;
               return ListTile(
                 title: Text('${item['material']} • ${item['site']}'),
-                subtitle: Text('नग: $qty | एकूण: ₹${(qty * price).toStringAsFixed(0)}'),
+                subtitle:
+                    Text('नग: $qty | एकूण: ₹${(qty * price).toStringAsFixed(0)}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete, color: Colors.redAccent),
                   onPressed: () async {
-                    await _db?.delete('purchased', where: 'id = ?', whereArgs: [item['id']]);
+                    await _db?.delete('purchased',
+                        where: 'id = ?', whereArgs: [item['id']]);
                     await _refreshAll();
                   },
                 ),
@@ -537,7 +590,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               children: [
                 TextField(
                   controller: _wNameCtrl,
-                  decoration: const InputDecoration(labelText: 'कामगाराचे नाव', isDense: true),
+                  decoration: const InputDecoration(
+                      labelText: 'कामगाराचे नाव', isDense: true),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -545,8 +599,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: _sites.contains(_wSite) ? _wSite : _sites.first,
-                        decoration: const InputDecoration(labelText: 'साईट', isDense: true),
-                        items: _sites.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                        decoration:
+                            const InputDecoration(labelText: 'साईट', isDense: true),
+                        items: _sites
+                            .map((s) =>
+                                DropdownMenuItem(value: s, child: Text(s)))
+                            .toList(),
                         onChanged: (v) => setState(() => _wSite = v ?? _wSite),
                       ),
                     ),
@@ -554,8 +612,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Expanded(
                       child: TextField(
                         controller: _wWageCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'मजुरी (₹)', isDense: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: const InputDecoration(
+                            labelText: 'मजुरी (₹)', isDense: true),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -589,7 +649,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               final wage = (item['wage'] as num?)?.toDouble() ?? 0;
               return ListTile(
                 title: Text('${item['name']} • ${item['site']}'),
-                subtitle: Text('मजुरी: ₹${wage.toStringAsFixed(0)} | ${present ? 'उपस्थित' : 'अनुपस्थित'}'),
+                subtitle: Text(
+                    'मजुरी: ₹${wage.toStringAsFixed(0)} | ${present ? 'उपस्थित' : 'अनुपस्थित'}'),
                 trailing: Wrap(
                   spacing: 4,
                   children: [
@@ -608,7 +669,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     IconButton(
                       icon: const Icon(Icons.delete, color: Colors.redAccent),
                       onPressed: () async {
-                        await _db?.delete('workers', where: 'id = ?', whereArgs: [item['id']]);
+                        await _db?.delete('workers',
+                            where: 'id = ?', whereArgs: [item['id']]);
                         await _refreshAll();
                       },
                     ),
